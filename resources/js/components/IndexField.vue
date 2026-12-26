@@ -1,9 +1,14 @@
 <template>
-    <span>{{ field.value }}</span>
+  <span v-if="fieldValue">{{ fieldValue }}</span>
+  <span v-else>&mdash;</span>
 </template>
 
 <script>
+import { FieldValue } from 'laravel-nova'
+
 export default {
-    props: ['resourceName', 'field'],
+  mixins: [FieldValue],
+
+  props: ['resourceName', 'field'],
 }
 </script>

@@ -1,105 +1,75 @@
 <template>
-    <default-field :field="field">
-        <template slot="field">
-            <input :id="field.name" type="text"
-                class="w-full form-control form-input form-input-bordered"
-                :class="errorClasses"
-                :placeholder="field.name"
-                v-model="value"
-                maxlength="10"
-                @blur="checkID"
-            />
+  <DefaultField
+    :field="field"
+    :errors="errors"
+    :show-help-text="showHelpText"
+    :full-width-content="fullWidthContent"
+  >
+    <template #field>
+      <input
+        :id="field.attribute"
+        v-model="value"
+        type="text"
+        inputmode="numeric"
+        maxlength="10"
+        autocomplete="off"
+        class="w-full form-control form-input form-control-bordered"
+        :class="inputClasses"
+        :placeholder="field.name"
+        :disabled="isReadonly"
+        @blur="checkId"
+        @input="invalidId = false"
+      />
 
-            <p v-if="hasError" class="my-2 text-danger">
-                {{ firstError }}
-            </p>
-        </template>
-    </default-field>
+      <p v-if="invalidId && !hasError" class="my-2 text-red-500">
+        Invalid Saudi ID / Iqama number.
+      </p>
+    </template>
+  </DefaultField>
 </template>
 
 <script>
 import { FormField, HandlesValidationErrors } from 'laravel-nova'
+import { isValidSaudiId } from '../saudiId'
 
 export default {
-    mixins: [FormField, HandlesValidationErrors],
+  mixins: [FormField, HandlesValidationErrors],
 
-    props: ['resourceName', 'resourceId', 'field'],
+  props: ['resourceName', 'resourceId', 'field'],
 
-    data: function () {
-      return {
-        hasError: false,
-        value: ''
-      }
-    },
-
-    computed: {
-      inputClass: function () {
-        let classList = 'w-full form-control form-input form-input-bordered';
-
-        if(! this.value) {
-          return classList;
-        }
-
-        if (this.hasError) {
-          return`${classList} border-danger`;
-        }
-
-        return `${classList} border-success`;
-      }
-    },
-
-
-    methods: {
-        /*
-         * Set the initial, internal value for the field.
-         */
-        setInitialValue() {
-          this.value = this.field.value || ''
-        },
-
-        checkID() {
-            var id = this.value.trim();
-            if (isNaN(parseInt(id))) {
-                this.hasError = true;
-            }
-            if (id.length !== 10) {
-                this.hasError = true;
-            }
-            var type = id.substr(0, 1);
-            if (type !== '2' && type !== '1') {
-                this.hasError = true;
-            }
-            var sum = 0;
-            for (var i = 0; i < 10; i++) {
-                if (i % 2 === 0) {
-                    var ZFOdd = String('00' + String(Number(id.substr(i, 1)) * 2)).slice(-2);
-                    sum += Number(ZFOdd.substr(0, 1)) + Number(ZFOdd.substr(1, 1));
-                } else {
-                    sum += Number(id.substr(i, 1));
-                }
-            }
-
-            var valid = (sum % 10 !== 0) ? -1 : type;
-            if (valid < 1) {
-                this.hasError = true;
-                return;
-            }
-            this.hasError = false;
-        },
-
-        /**
-         * Fill the given FormData object with the field's internal value.
-         */
-        fill(formData) {
-          formData.append(this.field.attribute, this.value || '')
-        },
-
-        /**
-         * Update the field's internal value.
-         */
-        handleChange(value) {
-          this.value = value
-        }
+  data() {
+    return {
+      // Browser-side feedback only; the server always validates the number as well.
+      invalidId: false,
     }
+  },
+
+  computed: {
+    inputClasses() {
+      return this.invalidId && !this.hasError ? [this.errorClass] : this.errorClasses
+    },
+  },
+
+  methods: {
+    checkId() {
+      const id = String(this.value ?? '').trim()
+
+      this.invalidId = id !== '' && !isValidSaudiId(id)
+    },
+
+    /*
+     * Set the initial, internal value for the field.
+     */
+    setInitialValue() {
+      this.value = this.field.value || ''
+    },
+
+    /**
+     * Fill the given FormData object with the field's internal value.
+     */
+    fill(formData) {
+      this.fillIfVisible(formData, this.fieldAttribute, this.value || '')
+    },
+  },
 }
 </script>
